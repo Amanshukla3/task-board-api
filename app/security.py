@@ -42,5 +42,5 @@ def read_access_token(token):
             options={"require": ["sub", "iat", "exp"]},
         )
         return int(payload["sub"])
-    except jwt.InvalidTokenError, ValueError:
+    except (jwt.InvalidTokenError, ValueError):
         return None

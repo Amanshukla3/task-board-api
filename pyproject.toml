@@ -9,7 +9,8 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py314"
+# One version lower, so that "except (A, B):" keeps its brackets
+target-version = "py313"
 # A migration that has run is history, so it is not touched any more
 extend-exclude = ["migrations/versions"]
 
