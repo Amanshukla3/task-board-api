@@ -1,0 +1,19 @@
+# Virtual environment
+.venv/
+
+# Secrets (only .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Database backups contain personal data
+*.dump
+
+# Private notes
+MENTOR_QA.md

@@ -1,0 +1,24 @@
+[project]
+name = "task-board-api"
+version = "1.0.0"
+description = "Task board REST API built with FastAPI and PostgreSQL"
+requires-python = ">=3.14"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+# A migration that has run is history, so it is not touched any more
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+# Errors, unused code, import order, modern Python and common bugs
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+    "B008",  # Depends(...) as a default value is how FastAPI works
+    "UP031", # %s is easier to read than {} in JavaScript, which is full of braces
+    "UP037", # SQLAlchemy reads the quoted names in Mapped["User"]
+    "UP042", # (str, Enum) is kept, so that the values stay plain text in the answers
+]
