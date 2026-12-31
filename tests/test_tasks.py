@@ -25,14 +25,14 @@ def test_admin_assigns_a_task(admin, aman):
     assert [row["id"] for row in aman.get("/tasks").json()["items"]] == [task["id"]]
 
 
-def test_admin_gives_a_task_to_someone_else(admin, aman, priya):
-    task = admin.post("/tasks", {"title": "Move", "assigned_to": "Priya"}).json()
+def test_admin_gives_a_task_to_someone_else(admin, aman, atulya):
+    task = admin.post("/tasks", {"title": "Move", "assigned_to": "Atulya"}).json()
     url = f"/tasks/{task['id']}"
     assert aman.get(url).status_code == 403
 
     assert admin.patch(url, {"assigned_to": aman.email}).json()["assigned_to"]["name"] == "Aman"
     assert aman.get(url).status_code == 200
-    assert priya.get(url).status_code == 403
+    assert atulya.get(url).status_code == 403
     assert admin.patch(url, {"assigned_to": None}).json()["assigned_to"] is None
 
 
@@ -43,9 +43,9 @@ def test_assign_needs_a_person_who_exists(admin):
     assert admin.get("/tasks").json()["items"] == []
 
 
-def test_user_cannot_assign(aman, priya, admin):
+def test_user_cannot_assign(aman, atulya, admin):
     # "Ghost" does not exist, but a USER gets the same answer and does not learn that.
-    for key in ("Priya", priya.email, str(priya.id), "Boss", "Ghost"):
+    for key in ("Atulya", atulya.email, str(atulya.id), "Boss", "Ghost"):
         answer = aman.post("/tasks", {"title": "X", "assigned_to": key})
         assert answer.status_code == 403
         assert "not authorized to assign tasks to other users" in answer.json()["detail"]
@@ -117,24 +117,24 @@ def test_unknown_status(aman):
         assert answer.status_code == 422
 
 
-def test_user_cannot_touch_the_tasks_of_others(aman, priya, admin):
-    url = f"/tasks/{priya.post('/tasks', {'title': 'Private'}).json()['id']}"
+def test_user_cannot_touch_the_tasks_of_others(aman, atulya, admin):
+    url = f"/tasks/{atulya.post('/tasks', {'title': 'Private'}).json()['id']}"
     answers = [
         aman.get(url),
         aman.patch(url, {"title": "Mine now"}),
         aman.patch(f"{url}/status", {"status": NUMBER["DONE"]}),
         aman.delete(url),
-        aman.get("/tasks?assigned_to=Priya"),
-        aman.get("/tasks/board?assigned_to=Priya"),
+        aman.get("/tasks?assigned_to=Atulya"),
+        aman.get("/tasks/board?assigned_to=Atulya"),
     ]
     assert [answer.status_code for answer in answers] == [403] * 6
     task = admin.get(url).json()
     assert (task["title"], task["status"]) == ("Private", 1)
 
 
-def test_user_cannot_give_a_task_away_or_delete_it(aman, priya):
+def test_user_cannot_give_a_task_away_or_delete_it(aman, atulya):
     url = f"/tasks/{aman.post('/tasks', {'title': 'Mine'}).json()['id']}"
-    assert aman.patch(url, {"assigned_to": "Priya"}).status_code == 403
+    assert aman.patch(url, {"assigned_to": "Atulya"}).status_code == 403
     assert aman.patch(url, {"assigned_to": None, "title": "X"}).status_code == 403
     assert aman.delete(url).status_code == 403
     task = aman.get(url).json()
@@ -150,7 +150,7 @@ def test_admin_updates_and_deletes_every_task(admin, aman):
     assert aman.get("/tasks").json()["items"] == []
 
 
-def test_deleted_task_is_hidden_but_stays_in_the_table(db, admin, aman, priya):
+def test_deleted_task_is_hidden_but_stays_in_the_table(db, admin, aman, atulya):
     task = aman.post("/tasks", {"title": "Mine"}).json()
     kept = aman.post("/tasks", {"title": "Kept"}).json()
     url = f"/tasks/{task['id']}"
@@ -166,7 +166,7 @@ def test_deleted_task_is_hidden_but_stays_in_the_table(db, admin, aman, priya):
         assert person.patch(url, {"title": "Back"}).status_code == 404
         assert person.patch(f"{url}/status", {"status": NUMBER["DONE"]}).status_code == 404
     assert admin.delete(url).status_code == 404
-    assert priya.get(url).status_code == 403
+    assert atulya.get(url).status_code == 403
 
     query = text("SELECT title, status, deleted_at, updated_by FROM tasks WHERE id = :id")
     row = db.execute(query, {"id": task["id"]}).one()
@@ -175,12 +175,12 @@ def test_deleted_task_is_hidden_but_stays_in_the_table(db, admin, aman, priya):
     assert db.execute(query, {"id": kept["id"]}).one().deleted_at is None
 
 
-def test_board(admin, aman, priya):
+def test_board(admin, aman, atulya):
     for person, status in (
         ("Aman", "TODO"),
         ("Aman", "IN_TESTING"),
-        ("Priya", "TODO"),
-        ("Priya", "DONE"),
+        ("Atulya", "TODO"),
+        ("Atulya", "DONE"),
     ):
         body = {"title": status, "assigned_to": person}
         task = admin.post("/tasks", body).json()
@@ -196,10 +196,10 @@ def test_board(admin, aman, priya):
     assert aman.get("/tasks/board").json() == only_aman
 
 
-def test_filters(admin, aman, priya):
+def test_filters(admin, aman, atulya):
     for title in ("One", "Two", "Three"):
         aman.post("/tasks", {"title": title})
-    priya.post("/tasks", {"title": "Four"})
+    atulya.post("/tasks", {"title": "Four"})
     aman_first = admin.get("/tasks?assigned_to=Aman").json()["items"][-1]
     aman.patch(f"/tasks/{aman_first['id']}/status", {"status": NUMBER["DONE"]})
 
@@ -227,18 +227,18 @@ def test_pages_of_ten(aman, number, pages):
     assert (after_the_end.status_code, after_the_end.json()["items"]) == (200, [])
 
 
-def test_pages_count_only_what_the_user_may_see(admin, aman, priya):
+def test_pages_count_only_what_the_user_may_see(admin, aman, atulya):
     for n in range(11):
         aman.post("/tasks", {"title": "Red" if n < 3 else "Blue"})
-    priya.post("/tasks", {"title": "Red"})
+    atulya.post("/tasks", {"title": "Red"})
     shared = aman.get("/tasks").json()["items"][0]
-    aman.post(f"/tasks/{shared['id']}/share", {"share_with": "Priya"})
+    aman.post(f"/tasks/{shared['id']}/share", {"share_with": "Atulya"})
     for person, query, total in (
         (admin, "", 12),
         (aman, "", 11),
-        (priya, "", 2),  # own and shared
-        (priya, "?list_type=TASKS", 1),
-        (priya, "?list_type=SHARED_TASKS", 1),
+        (atulya, "", 2),  # own and shared
+        (atulya, "?list_type=TASKS", 1),
+        (atulya, "?list_type=SHARED_TASKS", 1),
         (aman, "?search=red", 3),
         (admin, "?search=red", 4),
         (admin, "?assigned_to=Aman&status=1", 11),
@@ -342,7 +342,7 @@ def test_wrong_filters(admin, query):
     [
         ("LOGIN", ["Login page"]),  # title
         ("forgot", ["Login page"]),  # description
-        ("priy", ["Report 50%"]),  # assigned_to
+        ("atul", ["Report 50%"]),  # assigned_to
         ("boss", ["Report 50%"]),  # created_by
         ("in progress", ["Report 50%"]),  # status
         ("50%25", ["Report 50%"]),  # %25 is how a URL writes %
@@ -353,54 +353,54 @@ def test_wrong_filters(admin, query):
         ("nothing like this", []),
     ],
 )
-def test_search(admin, aman, priya, words, expected):
+def test_search(admin, aman, atulya, words, expected):
     aman.post("/tasks", {"title": "Login page", "description": "With forgot password"})
-    report = {"title": "Report 50%", "assigned_to": "Priya"}
+    report = {"title": "Report 50%", "assigned_to": "Atulya"}
     task = admin.post("/tasks", report).json()
-    priya.patch(f"/tasks/{task['id']}/status", {"status": NUMBER["IN_PROGRESS"]})
+    atulya.patch(f"/tasks/{task['id']}/status", {"status": NUMBER["IN_PROGRESS"]})
     aman.post("/tasks", {"title": "snake_case"})
     found = admin.get(f"/tasks?search={words}").json()["items"]
     assert [task["title"] for task in found] == expected
 
 
-def test_search_never_shows_the_tasks_of_others(aman, priya):
-    priya.post("/tasks", {"title": "Secret"})
+def test_search_never_shows_the_tasks_of_others(aman, atulya):
+    atulya.post("/tasks", {"title": "Secret"})
     assert aman.get("/tasks?search=secret").json()["items"] == []
 
 
-def test_user_who_searches_for_someone_else_gets_a_clear_answer(admin, account, priya):
-    kabir = account("Kabir")
-    account("Aman Verma")
+def test_user_who_searches_for_someone_else_gets_a_clear_answer(admin, account, atulya):
+    aditya = account("Aditya")
+    account("Aman Shukla")
     message = "You are not authorized to see the tasks of other users. You can only see your own"
     for path in ("/tasks", "/tasks/board"):
         for query in (
-            "search=Priya",
+            "search=Atulya",
             "search=aman",
-            "search=aman%20verma",
+            "search=aman%20shukla",
             "search=boss",
-            "search=priya&date=2026-03-10",
-            "assigned_to=Priya",
+            "search=atulya&date=2026-03-10",
+            "assigned_to=Atulya",
             "assigned_to=Nobody",
         ):
-            answer = kabir.get(f"{path}?{query}")
+            answer = aditya.get(f"{path}?{query}")
             assert (answer.status_code, answer.json()) == (403, {"detail": message}), query
         # Parts of a name, other words and the own name are normal searches.
-        for query in ("search=priy", "search=nothing", "search=kabir", "search=%25"):
-            assert kabir.get(f"{path}?{query}").status_code == 200, query
-        assert admin.get(f"{path}?search=kabir").status_code == 200
+        for query in ("search=atul", "search=nothing", "search=aditya", "search=%25"):
+            assert aditya.get(f"{path}?{query}").status_code == 200, query
+        assert admin.get(f"{path}?search=aditya").status_code == 200
 
 
-def test_own_tasks_are_found_by_the_name_of_someone_else(admin, aman, priya):
-    admin.post("/tasks", {"title": "Call Priya", "assigned_to": "Aman"})
-    for words in ("priya", "boss"):  # in the title, in created_by
+def test_own_tasks_are_found_by_the_name_of_someone_else(admin, aman, atulya):
+    admin.post("/tasks", {"title": "Call Atulya", "assigned_to": "Aman"})
+    for words in ("atulya", "boss"):  # in the title, in created_by
         assert len(aman.get(f"/tasks?search={words}").json()["items"]) == 1
         # An empty day or page is not an error.
         for more in ("date=2026-03-10", "status=5", "page=5"):
             assert aman.get(f"/tasks?search={words}&{more}").json()["items"] == []
 
 
-def test_message_for_the_task_of_someone_else(aman, priya):
-    task = priya.post("/tasks", {"title": "Private"}).json()
+def test_message_for_the_task_of_someone_else(aman, atulya):
+    task = atulya.post("/tasks", {"title": "Private"}).json()
     answer = aman.get(f"/tasks/{task['id']}")
     assert answer.status_code == 403
     assert "not authorized to see or change this task" in answer.json()["detail"]

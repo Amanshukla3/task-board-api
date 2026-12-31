@@ -11,7 +11,7 @@ from scripts.create_super_admin import NotCreated, create_super_admin
 from tests.conftest import PASSWORD, PASSWORD_HASH
 from tests.helpers import changed_by, made_by
 
-NEW_USER = {"name": "Rohan", "email": "Rohan@Gmail.com", "password": PASSWORD}
+NEW_USER = {"name": "Abhijeet", "email": "Abhijeet@Gmail.com", "password": PASSWORD}
 
 
 def login(client, email, password=PASSWORD):
@@ -100,27 +100,27 @@ def test_admin_creates_user_who_can_log_in(client, admin):
     answer = admin.post("/users", NEW_USER)
     assert answer.status_code == 201
     account = answer.json()
-    assert account["user"]["email"] == "rohan@gmail.com"
+    assert account["user"]["email"] == "abhijeet@gmail.com"
     assert account["user"]["role"] == "USER"
     assert made_by(account)["name"] == "Boss"
     assert PASSWORD not in answer.text and "password" not in answer.text
-    assert login(client, "rohan@gmail.com").status_code == 200
+    assert login(client, "abhijeet@gmail.com").status_code == 200
 
 
 @pytest.mark.parametrize("domain", ALLOWED_EMAIL_DOMAINS)
 def test_every_allowed_email_domain_works(admin, domain):
-    answer = admin.post("/users", {**NEW_USER, "email": f"rohan@{domain}"})
+    answer = admin.post("/users", {**NEW_USER, "email": f"abhijeet@{domain}"})
     assert answer.status_code == 201
 
 
-def test_normal_user_cannot_manage_users(aman, priya):
+def test_normal_user_cannot_manage_users(aman, atulya):
     answers = [
         aman.post("/users", NEW_USER),
         aman.get("/users"),
-        aman.get("/users/Priya"),
-        aman.patch("/users/Priya", {"name": "Changed"}),
+        aman.get("/users/Atulya"),
+        aman.patch("/users/Atulya", {"name": "Changed"}),
         aman.patch("/users/Aman", {"name": "Changed"}),
-        aman.delete("/users/Priya"),
+        aman.delete("/users/Atulya"),
     ]
     assert [answer.status_code for answer in answers] == [403] * 6
 
@@ -140,8 +140,8 @@ def test_double_name_or_email(admin, aman):
         {"name": "123"},
         {"name": "a@b"},
         {"email": "not-an-email"},
-        {"email": "rohan@example.com"},
-        {"email": "rohan@gmail.com.example.com"},
+        {"email": "abhijeet@example.com"},
+        {"email": "abhijeet@gmail.com.example.com"},
         {"password": "Sh0rt-1"},
         {"password": "no-capital-1"},
         {"password": "NO-SMALL-1"},
@@ -209,8 +209,8 @@ def test_update_follows_the_same_rules(client, admin, aman, change):
     assert login(client, aman.email).status_code == 200
 
 
-def test_update_to_a_used_name(admin, aman, priya):
-    assert admin.patch("/users/Aman", {"name": "priya"}).status_code == 409
+def test_update_to_a_used_name(admin, aman, atulya):
+    assert admin.patch("/users/Aman", {"name": "atulya"}).status_code == 409
 
 
 def test_delete_user_keeps_the_tasks(client, admin, aman):
@@ -230,12 +230,12 @@ def test_table_stores_ids_and_api_shows_names(db, admin, aman):
     assert tuple(row) == (aman.id, admin.id)
 
     # A new name is shown at once, because the table only knows the id.
-    admin.patch("/users/Aman", {"name": "Aman Verma"})
+    admin.patch("/users/Aman", {"name": "Aman Shukla"})
     seen = admin.get(f"/tasks/{task['id']}").json()
-    assert (made_by(seen)["name"], changed_by(seen)["name"]) == ("Aman Verma", "Boss")
+    assert (made_by(seen)["name"], changed_by(seen)["name"]) == ("Aman Shukla", "Boss")
 
     # When the person is deleted, the task stays and "created_by" becomes empty.
-    assert admin.delete("/users/Aman Verma").status_code == 204
+    assert admin.delete("/users/Aman Shukla").status_code == 204
     assert made_by(admin.get(f"/tasks/{task['id']}").json()) is None
 
 

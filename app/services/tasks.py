@@ -58,7 +58,7 @@ def matches(words):
 
 
 def is_name_of_someone_else(db, user, words):
-    """True for "priya" or "aman" (of Aman Verma), but not for a part such as "at"."""
+    """True for "atulya" or "aman" (of Aman Shukla), but not for a part such as "at"."""
     if words.lower() in user.name.lower():
         return False
     # Spaces around both, so that only whole words of the name match.

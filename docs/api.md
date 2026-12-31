@@ -79,7 +79,7 @@ All routes start with `/api/v1`.
 | `GET /tasks/board` | All five columns with their tasks (same filters, without `status`) |
 | `GET`, `PATCH`, `DELETE /tasks/{task_id}` | Show, change, delete one task |
 | `PATCH /tasks/{task_id}/status` | Move a task to another column, with its number |
-| `POST /tasks/{task_id}/share` | Share a task: `{"share_with": "Priya", "permission": "VIEW"}`. Again with `EDIT` changes the permission |
+| `POST /tasks/{task_id}/share` | Share a task: `{"share_with": "Atulya", "permission": "VIEW"}`. Again with `EDIT` changes the permission |
 | `DELETE /tasks/{task_id}/share/{user}` | Stop sharing it with this user |
 | `POST`, `GET /tasks/{task_id}/comments` | Write and read comments: `{"comment": "Please add a date"}` |
 | `PATCH`, `DELETE /tasks/{task_id}/comments/{comment_id}` | Change your comment, delete a comment (soft delete) |

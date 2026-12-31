@@ -124,5 +124,5 @@ def aman(account):
 
 
 @pytest.fixture
-def priya(account):
-    return account("Priya")
+def atulya(account):
+    return account("Atulya")

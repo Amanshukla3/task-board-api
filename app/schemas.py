@@ -290,8 +290,8 @@ class TaskShareWith(RequestModel):
 
 # The two choices in the "Examples" box of Swagger
 SHARE_EXAMPLES = {
-    "VIEW: only look at it": {"value": {"share_with": "Priya", "permission": "VIEW"}},
-    "EDIT: also change it": {"value": {"share_with": "Priya", "permission": "EDIT"}},
+    "VIEW: only look at it": {"value": {"share_with": "Atulya", "permission": "VIEW"}},
+    "EDIT: also change it": {"value": {"share_with": "Atulya", "permission": "EDIT"}},
 }
 
 
